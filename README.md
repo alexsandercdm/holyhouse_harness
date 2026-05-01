@@ -1,145 +1,199 @@
 # HolyHouse Harness
 
-`holyhouse-harness` is a runtime-agnostic governance layer for AI-assisted software development.
+**A runtime-agnostic AI governance layer for software teams.**
+Persistent memory, quality gates, durable decisions, and an agent contract — all in local Markdown files.
+Works with Claude Code, Codex, Cursor, Windsurf, GSD-2, and any AI agent.
 
-It works with any AI agent because the core depends only on local files and this CLI. It does not require GSD, Claude, Codex, Cursor, Windsurf, a provider API, or an external agent runtime.
+[![npm](https://img.shields.io/npm/v/holyhouse-harness?color=red&label=NPM)](https://www.npmjs.com/package/holyhouse-harness)
+[![npm downloads](https://img.shields.io/npm/dm/holyhouse-harness?color=red&label=DOWNLOADS)](https://www.npmjs.com/package/holyhouse-harness)
+[![Tests](https://github.com/alexsandercdm/holyhouse_harness/actions/workflows/test.yml/badge.svg)](https://github.com/alexsandercdm/holyhouse_harness/actions/workflows/test.yml)
+[![License: MIT](https://img.shields.io/badge/LICENSE-MIT-blue)](LICENSE)
+[![Node ≥ 20](https://img.shields.io/badge/NODE-%3E%3D20-green)](package.json)
+
+> 🇧🇷 [Documentação em Português](README.pt-BR.md)
+
+---
+
+## The problem it solves
+
+AI agents forget. They repeat mistakes, ignore prior decisions, overwrite your work, and call things done without proving it. HolyHouse Harness gives every agent session a persistent governance record — so it reads context before acting, records what it learns, and cannot claim completion without evidence.
+
+---
+
+## Install
 
 ```sh
 npx holyhouse-harness init
 ```
 
-## What It Adds
+No runtime dependency. Works offline. Nothing to configure beyond a single command.
 
-- Persistent human-readable memory in `.holyhouse/MEMORY.md`
-- Quality gates in `.holyhouse/GATES.md`
-- Decisions in `.holyhouse/DECISIONS.md`
-- Current operating state in `.holyhouse/STATE.md`
-- A runtime-neutral agent contract in `.holyhouse/AGENT_CONTRACT.md`
-- Agent behavior skills in `.holyhouse/skills/`
-- Optional documentation adapters in `.holyhouse/adapters/`
+---
 
-## Usage
+## What gets created
 
-```sh
-npx holyhouse-harness init
-npx holyhouse-harness detect-runtime
-npx holyhouse-harness doctor
-npx holyhouse-harness status
-npx holyhouse-harness gate
-npx holyhouse-harness gate --mode enforced
-npx holyhouse-harness memory --type HEURISTIC --title "Prefer small changes" --body "Keep changes focused and verified."
-npx holyhouse-harness memory --trigger test_failed --body "The regression suite failed after changing parsing."
-npx holyhouse-harness contract-check --evidence "npm test passed"
-npx holyhouse-harness sync
-npx holyhouse-harness forensics
+```
+.holyhouse/
+  HARNESS.md          ← governance loop every agent must follow
+  GATES.md            ← quality checklist run before marking work done
+  MEMORY.md           ← persistent lessons, errors, heuristics, rules
+  DECISIONS.md        ← durable decisions future agents must preserve
+  STATE.md            ← current goal, active work, blockers, next step
+  AGENT_CONTRACT.md   ← mandatory completion and memory rules
+  RUNTIME.md          ← detected AI runtime (auto-generated)
+  skills/
+    planner.md        ← how to plan a task correctly
+    executor.md       ← how to execute without breaking things
+    reviewer.md       ← how to review work against gates
+    gatekeeper.md     ← how to run and enforce quality gates
+    memory-writer.md  ← how to convert events into structured memory
+  adapters/
+    claude.md         ← Claude Code integration guidance
+    codex.md          ← Codex integration guidance
+    cursor.md         ← Cursor integration guidance
+    windsurf.md       ← Windsurf integration guidance
+    gsd2.md           ← GSD-2 integration guidance
 ```
 
-`--mode passive` observes and records. `--mode enforced` exits with code `1` when a gate fails.
+Root-level contract loaders are also created when a runtime is detected:
 
-Use `--force` with `init` only when you want generated HolyHouse files refreshed. Existing changed files are backed up with a `.bak` suffix before replacement.
+| File | Created when |
+|------|-------------|
+| `CLAUDE.md` | Claude Code detected or `--runtime claude` |
+| `AGENTS.md` | Codex detected or `--runtime codex` |
+| `.cursor/rules/holyhouse.mdc` | Cursor detected or `--runtime cursor` |
 
-## Runtime Detection
-
-```sh
-npx holyhouse-harness detect-runtime
-```
-
-Detection is local and offline. It checks for:
-
-- `.gsd/` -> `gsd2`
-- `CLAUDE.md` or `.claude/` -> `claude`
-- `AGENTS.md` or `.codex/` -> `codex`
-- `.cursor/` -> `cursor`
-- otherwise -> `unknown`
-
-The result is written to `.holyhouse/RUNTIME.md`:
-
-```yaml
-RUNTIME:
-  detected: "unknown"
-  mode: "agnostic"
-  notes: "runtime detectado automaticamente"
-```
+---
 
 ## Commands
 
-- `init`: creates the `.holyhouse/` core and all adapter docs.
-- `detect-runtime`: infers the local runtime and writes `.holyhouse/RUNTIME.md`.
-- `doctor`: validates installation, required files, and runtime detection.
-- `status`: summarizes `.holyhouse/STATE.md`, `.holyhouse/MEMORY.md`, and `.holyhouse/DECISIONS.md`.
-- `gate`: runs a PASS/FAIL checklist; failed gates require a reason and write to memory.
-- `memory`: appends a structured memory entry without overwriting existing data. `DECISION` entries also update `.holyhouse/DECISIONS.md`.
-- `memory --trigger`: records automatic memory for `gate_failed`, `test_failed`, or `correction_applied`.
-- `contract-check`: enforces completion rules, including required verification evidence.
-- `forensics`: analyzes inconsistent decisions, repeated errors, state-memory drift, gate risks, and recommendations.
-- `sync`: performs generic internal sync checks and suggests adapter guidance when a runtime is detected.
+```sh
+npx holyhouse-harness init [--runtime claude|codex|cursor|windsurf|gsd2|all] [--force]
+npx holyhouse-harness doctor
+npx holyhouse-harness detect-runtime
+npx holyhouse-harness status
+npx holyhouse-harness sync [--write]
+npx holyhouse-harness gate [--pass-all] [--mode passive|enforced]
+npx holyhouse-harness forensics
+npx holyhouse-harness memory --type TYPE --title TITLE --body BODY
+npx holyhouse-harness memory --trigger gate_failed|test_failed|correction_applied --body BODY
+npx holyhouse-harness contract-check --evidence TEXT
+```
 
-Memory entry types:
+| Command | Purpose |
+|---------|---------|
+| `init` | Creates the `.holyhouse/` governance layer and runtime adapters |
+| `doctor` | Validates installation — checks every required file |
+| `detect-runtime` | Infers the local AI runtime and writes `RUNTIME.md` |
+| `status` | Summarizes current goal, active work, blockers, and memory count |
+| `gate` | Runs the quality checklist; failed gates require a reason and write to memory |
+| `sync` | Checks memory and decision structure; `--write` updates `STATE.md` |
+| `forensics` | Detects drift between state, memory, decisions, and repeated errors |
+| `memory` | Appends a structured entry to `MEMORY.md` without overwriting |
+| `contract-check` | Enforces completion rules — requires explicit verification evidence |
 
-- `ERROR_PATTERN`
-- `DECISION`
-- `HEURISTIC`
-- `PROJECT_RULE`
-- `GATE_ADJUSTMENT`
+---
 
-## Skills
+## Memory types
 
-Skills are real agent behavior specifications. They tell an agent what role it is playing, which files it must read, which files it may write, and which rules are mandatory.
+| Type | When to use |
+|------|-------------|
+| `ERROR_PATTERN` | A mistake happened that could recur |
+| `DECISION` | A choice was made that future agents must preserve |
+| `HEURISTIC` | A rule emerged from repeated experience |
+| `PROJECT_RULE` | A permanent constraint on how this project works |
+| `GATE_ADJUSTMENT` | A gate failed and the reason must be recorded |
 
-Generated skills:
+Repeated `ERROR_PATTERN` entries with the same title are automatically promoted to a `HEURISTIC`.
 
-- `.holyhouse/skills/planner.md`
-- `.holyhouse/skills/executor.md`
-- `.holyhouse/skills/reviewer.md`
-- `.holyhouse/skills/gatekeeper.md`
-- `.holyhouse/skills/memory-writer.md`
+---
 
-Agents should load the relevant skill before acting. For example, planning work should load `planner.md`; accepting or blocking work should load `gatekeeper.md`; recording durable lessons should load `memory-writer.md`.
+## Quality gates
 
-## Contract
+Every meaningful change must pass these gates before being called complete:
 
-`.holyhouse/AGENT_CONTRACT.md` defines mandatory behavior:
+- **Intent gate** — the requested outcome is restated and understood
+- **Context gate** — relevant docs, code, state, and prior decisions were read
+- **Plan gate** — implementation steps are explicit enough to verify
+- **Execution gate** — changes are small, scoped, and reversible
+- **Verification gate** — tests, checks, or manual validation prove the result
+- **Documentation gate** — memory, decisions, state, or docs are updated when the project learned something
+- **Handoff gate** — final status includes what changed, what passed, and what remains risky
 
-- completion requires verification evidence
-- gate failures block enforced execution
-- failures, test failures, and corrections must update memory
-- decisions must be recorded in `.holyhouse/DECISIONS.md`
-- agents may not ignore existing HolyHouse state, memory, decisions, or gates
+Run interactively:
 
-When Claude, Codex, or Cursor project files are present, `init` adds a contract loader so the runtime always points back to HolyHouse. This is still optional adapter behavior, not a provider dependency.
+```sh
+npx holyhouse-harness gate
+```
 
-## Auto Memory
+Or enforce non-zero exit on failure (useful in CI/scripts):
 
-HolyHouse memory is cumulative. The CLI automatically records memory when:
+```sh
+npx holyhouse-harness gate --mode enforced
+```
 
-- a gate fails
-- a test failure is recorded through `memory --trigger test_failed`
-- a correction is recorded through `memory --trigger correction_applied`
+---
 
-Repeated `ERROR_PATTERN` entries automatically generate a `HEURISTIC`, turning repeated mistakes into future guidance.
+## Agent contract
 
-## Adapters
+`.holyhouse/AGENT_CONTRACT.md` defines the rules every agent must follow:
 
-Adapters are documentation and rules only. They do not execute runtime commands and do not write runtime-owned files.
+- Completion requires explicit verification evidence
+- Gate failures block execution in enforced mode
+- Test failures and corrections must be written to memory
+- Decisions must be recorded in `DECISIONS.md`
+- No agent may ignore existing HolyHouse state, memory, decisions, or gates
 
-Generated adapters:
+Check compliance:
 
-- `.holyhouse/adapters/gsd2.md`
-- `.holyhouse/adapters/claude.md`
-- `.holyhouse/adapters/codex.md`
-- `.holyhouse/adapters/cursor.md`
-- `.holyhouse/adapters/windsurf.md`
+```sh
+npx holyhouse-harness contract-check --evidence "npm test passed, 25/25"
+```
 
-HolyHouse can be used with GSD-2, but it does not depend on GSD-2. The GSD-2 adapter explains how to run HolyHouse gates and memory practices around a GSD workflow without importing `gsd-pi`, executing `gsd`, or modifying `.gsd/`.
+---
 
-## Methodology
+## Runtime detection
 
-HolyHouse Harness is a top-level human governance layer:
+Detection is local and offline. Priority order:
 
-- agent-agnostic operation
-- local persistent memory
-- explicit quality gates
-- durable decisions
-- current state tracking
-- optional runtime adapter guidance
-- living documentation
+| Marker | Runtime |
+|--------|---------|
+| `.gsd/` | `gsd2` |
+| `CLAUDE.md` or `.claude/` | `claude` |
+| `AGENTS.md` or `.codex/` | `codex` |
+| `.cursor/` | `cursor` |
+| none found | `unknown` |
+
+---
+
+## Forensics
+
+```sh
+npx holyhouse-harness forensics
+```
+
+Detects:
+
+- Repeated decisions with conflicting content
+- Repeated memory headings (consolidation candidates)
+- Drift between `STATE.md` current goal and `MEMORY.md`/`DECISIONS.md`
+- Gate risk markers from failed runs
+
+---
+
+## Idempotency and backups
+
+Running `init` on an existing project is safe. Files that haven't changed are left untouched (`unchanged`). Files that changed are backed up as `.bak` before being replaced. Use `--force` to overwrite without incrementing the backup counter.
+
+---
+
+## Requirements
+
+- Node.js ≥ 20.11
+- No runtime dependencies
+
+---
+
+## License
+
+[MIT](LICENSE) — © 2026 Alexsander Moura — [HolyHouse Labs](mailto:alexsander@holyhouselabs.com)

@@ -8,7 +8,7 @@
     ".": "./dist/index.js"
   },
   "bin": {
-    "holyhouse-harness": "./dist/cli.js"
+    "holyhouse-harness": "dist/cli.js"
   },
   "files": [
     "dist",
@@ -35,7 +35,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/alexsandercdm/holyhouse_harness.git"
+    "url": "git+https://github.com/alexsandercdm/holyhouse_harness.git"
   },
   "engines": {
     "node": ">=20.11"
