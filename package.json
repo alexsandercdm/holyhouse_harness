@@ -1,0 +1,47 @@
+{
+  "name": "holyhouse-harness",
+  "version": "0.1.0",
+  "description": "CLI to install HolyHouse Harness AI development governance into any project.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "bin": {
+    "holyhouse-harness": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "pretest": "npm run build",
+    "test": "node --test test/*.test.js",
+    "prepack": "npm test"
+  },
+  "keywords": [
+    "ai",
+    "cli",
+    "codex",
+    "claude",
+    "cursor",
+    "windsurf",
+    "harness"
+  ],
+  "author": "Alexsander Moura <alexsander@holyhouselabs.com>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/alexsandercdm/holyhouse_harness.git"
+  },
+  "engines": {
+    "node": ">=20.11"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0"
+  }
+}
